@@ -45,8 +45,8 @@
     "@angular/compiler-cli": "^22.3.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/express": "^5.0.1",
-    "@types/node": "^26.6.6",
-    "@vitest/browser-playwright": "^5.1.1",
+    "@types/node": "^26.6.11",
+    "@vitest/browser-playwright": "^5.1.2",
     "jsdom": "^31.0.1",
     "ng-packagr": "^22.3.0",
     "playwright": "^1.65.1",
@@ -54,6 +54,6 @@
     "prettier": "^3.10.1",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }
