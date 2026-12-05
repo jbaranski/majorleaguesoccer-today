@@ -60,22 +60,16 @@ jobs:
           git push
 
   send-email:
-    # Only the scheduled fetch triggers email; push-triggered fetches (Dependabot merges) don't
+    # Only runs dispatched with send_email=true (the AWS morning schedule) email subscribers;
+    # push-triggered and evening fetches don't
     needs: deploy
-    if: ${{ github.event.workflow_run.event == 'schedule' }}
+    if: ${{ contains(github.event.workflow_run.display_title, '[send-email]') }}
     name: Trigger daily email after morning deploy
     runs-on: ubuntu-latest
     permissions:
       actions: write
     steps:
-      - name: Dispatch send_daily_email for the morning fetch only
+      - name: Dispatch send_daily_email
         env:
           GH_TOKEN: ${{ github.token }}
-          FETCH_STARTED_AT: ${{ github.event.workflow_run.run_started_at }}
-        run: |
-          hour=$(TZ=America/New_York date -d "${FETCH_STARTED_AT}" +%H)
-          if (( 10#${hour} >= 15 )); then
-            echo "Evening fetch (hour ${hour} ET), not sending email"
-            exit 0
-          fi
-          gh workflow run send-daily-email.yml --repo "${{ github.repository }}" --ref main
+        run: gh workflow run send-daily-email.yml --repo "${{ github.repository }}" --ref main

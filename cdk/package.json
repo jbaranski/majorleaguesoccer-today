@@ -32,5 +32,17 @@
     "aws-cdk-lib": "^2.278.0",
     "constructs": "^10.8.1",
     "dotenv": "^18.0.10"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "roots": [
+      "<rootDir>/test"
+    ],
+    "testMatch": [
+      "**/*.test.ts"
+    ],
+    "transform": {
+      "^.+\\.tsx?$": "ts-jest"
+    }
   }
 }
