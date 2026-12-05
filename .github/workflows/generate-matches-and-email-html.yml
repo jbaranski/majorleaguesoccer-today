@@ -6,8 +6,8 @@ on:
   push:
     branches:
       - main
-  # Dispatched twice a day by AWS EventBridge (cdk/lib/github-dispatch-schedule-construct.ts):
-  # 5:00 AM EDT / 4:00 AM EST with send_email=true, and 5:00 PM EDT / 4:00 PM EST without.
+  # Dispatched twice a day by AWS EventBridge Scheduler (cdk/lib/github-dispatch-schedule-construct.ts):
+  # 5:00 AM ET with send_email=true, and 5:00 PM ET without.
   # GitHub's own cron started these runs hours late; API-dispatched runs start within seconds.
   # Also runnable by hand from the Actions tab.
   workflow_dispatch:

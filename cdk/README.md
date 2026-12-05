@@ -26,8 +26,10 @@ ALERT_EMAIL=
 
 ### Workflow schedule
 
-GitHub's cron started `generate-matches-and-email-html` hours late, so two EventBridge rules call GitHub's
-`workflow_dispatch` API instead, at 09:00 and 21:00 UTC (5:00 AM/PM EDT, 4:00 AM/PM EST). The morning call sets
+GitHub's cron started `generate-matches-and-email-html` hours late, so two EventBridge Scheduler schedules call
+GitHub's `workflow_dispatch` API instead, at 5:00 AM and 5:00 PM `America/New_York` (follows daylight saving).
+Scheduler can't call GitHub directly, so each schedule puts an event on the `MLSTodayDispatch` bus and a rule there
+sends it to GitHub. The morning call sets
 `send_email=true`, so `deploy-web` emails subscribers after that deploy.
 
 #### GitHub token
@@ -76,5 +78,5 @@ npm run deploy                               # creates the native provider
 ```
 
 The provider ARN is the same before and after, so the GitHub Actions role and the `AWS_ROLE_ARN` secret don't change.
-Between the two deploys GitHub Actions can't assume the AWS role, so don't run them around 09:00 UTC, when
+Between the two deploys GitHub Actions can't assume the AWS role, so don't run them around 5:00 AM ET, when
 `send_daily_email` uses it. After this, always deploy without the flag.

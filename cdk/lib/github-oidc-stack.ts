@@ -107,7 +107,8 @@ export class GitHubOidcStack extends cdk.Stack {
     });
 
     new GitHubDispatchAlarmConstruct(this, 'GitHubDispatchAlarm', {
-      rules: dispatchSchedule.rules,
+      eventBusName: dispatchSchedule.eventBusName,
+      ruleNames: dispatchSchedule.ruleNames,
       alertEmail: props.alertEmail
     });
 

@@ -2,12 +2,12 @@ import * as cdk from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 import * as cloudwatchActions from 'aws-cdk-lib/aws-cloudwatch-actions';
-import * as events from 'aws-cdk-lib/aws-events';
 import * as sns from 'aws-cdk-lib/aws-sns';
 import * as subscriptions from 'aws-cdk-lib/aws-sns-subscriptions';
 
 export interface GitHubDispatchAlarmConstructProps {
-  rules: events.IRule[];
+  eventBusName: string;
+  ruleNames: string[];
   alertEmail: string;
 }
 
@@ -24,11 +24,12 @@ export class GitHubDispatchAlarmConstruct extends Construct {
 
     // FailedInvocations counts calls that still failed after the target's retries
     const usingMetrics: Record<string, cloudwatch.IMetric> = {};
-    props.rules.forEach((rule, i) => {
+    // Rules on a custom bus report metrics with both the EventBusName and RuleName dimensions
+    props.ruleNames.forEach((ruleName, i) => {
       usingMetrics[`m${i}`] = new cloudwatch.Metric({
         namespace: 'AWS/Events',
         metricName: 'FailedInvocations',
-        dimensionsMap: { RuleName: rule.ruleName },
+        dimensionsMap: { EventBusName: props.eventBusName, RuleName: ruleName },
         period: cdk.Duration.minutes(5),
         statistic: 'Sum'
       });
