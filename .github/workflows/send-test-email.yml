@@ -17,6 +17,11 @@ on:
         required: false
         type: boolean
         default: false
+      force_resend:
+        description: 'Send even if this address already got a test email for this date (bypasses the 24-hour duplicate guard)'
+        required: false
+        type: boolean
+        default: true # on by default so repeated tests while iterating aren't skipped
 
 jobs:
   send-test-email:
@@ -76,6 +81,7 @@ jobs:
           TO_EMAIL: ${{ inputs.to_email }}
           DATE_OVERRIDE: ${{ inputs.date }}
           IS_TEST: 'true'
+          IDEMPOTENCY_FORCE_ID: ${{ inputs.force_resend && github.run_id || '' }}
         run: |
           set -euo pipefail
           bash scripts/send-email.sh
