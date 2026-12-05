@@ -53,18 +53,6 @@ GitHub revokes a fine-grained token after a year without use; this one is used t
 After deploying, confirm the SNS subscription email sent to `ALERT_EMAIL`. If a dispatch still fails after 3
 retries (token revoked, GitHub outage), the alarm emails you.
 
-#### Replacing the token
-
-CloudFormation reads the secret only when it creates the EventBridge connection, so if you ever replace the
-token, update both the secret and the connection:
-
-```
-aws secretsmanager put-secret-value --secret-id jbaranski/majorleaguesoccer-today \
-  --secret-string '{"jbaranski/majorleaguesoccer-today":"<token>"}'
-aws events update-connection --name MLSTodayGitHub --authorization-type API_KEY \
-  --auth-parameters 'ApiKeyAuthParameters={ApiKeyName=Authorization,ApiKeyValue=Bearer <token>}'
-```
-
 ### Duplicate email guard
 
 `scripts/send-email.sh` sends every email with a Resend `Idempotency-Key` of
