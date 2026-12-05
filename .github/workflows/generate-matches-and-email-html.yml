@@ -1,14 +1,21 @@
 name: generate-matches-and-email-html
+# deploy-web reads the [send-email] marker to decide whether to email subscribers after deploying
+run-name: ${{ inputs.send_email && 'generate-matches-and-email-html [send-email]' || 'generate-matches-and-email-html' }}
 
 on:
   push:
     branches:
       - main
-  schedule:
-    # Off the top of the hour: GitHub delays scheduled runs under load, worst at :00
-    # 5:37 AM EDT / 4:37 AM EST and 5:37 PM EDT / 4:37 PM EST
-    - cron: '37 9,21 * * *'
-  workflow_dispatch: # Allow manual triggering
+  # Dispatched twice a day by AWS EventBridge (cdk/lib/github-dispatch-schedule-construct.ts):
+  # 5:00 AM EDT / 4:00 AM EST with send_email=true, and 5:00 PM EDT / 4:00 PM EST without.
+  # GitHub's own cron started these runs hours late; API-dispatched runs start within seconds.
+  # Also runnable by hand from the Actions tab.
+  workflow_dispatch:
+    inputs:
+      send_email:
+        description: 'Email subscribers after the deploy'
+        type: boolean
+        default: false
 
 jobs:
   build:

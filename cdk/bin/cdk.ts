@@ -8,35 +8,25 @@ dotenv.config();
 
 const app = new cdk.App();
 
-// Get environment variables with defaults
-const awsAccount = process.env.CDK_AWS_ACCOUNT;
-const awsRegion = process.env.CDK_AWS_REGION;
-const githubOwner = process.env.GITHUB_OWNER;
-const githubRepo = process.env.GITHUB_REPO;
-const githubBranch = process.env.GITHUB_BRANCH;
-const fromEmailDomain = process.env.FROM_EMAIL_DOMAIN;
-const required = [awsAccount, awsRegion, githubOwner, githubRepo, githubBranch, fromEmailDomain];
-
-required.forEach((envVar) => {
-  if (!envVar) {
-    throw new Error('Missing required environment variable');
+function requireEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`Missing required environment variable ${name}`);
   }
-});
-
-// Stack properties
-const props: cdk.StackProps = {
-  env: {
-    account: awsAccount,
-    region: awsRegion
-  },
-  description: 'GitHub Actions OIDC integration for MLS Today automation'
-};
+  return value;
+}
 
 // Create the GitHub OIDC stack
 new GitHubOidcStack(app, 'MLSTodayGitHubOidcStack', {
-  ...props,
-  githubOwner: githubOwner!,
-  githubRepo: githubRepo!,
-  githubBranch: githubBranch!,
-  fromEmailDomain: fromEmailDomain!
+  env: {
+    account: requireEnv('CDK_AWS_ACCOUNT'),
+    region: requireEnv('CDK_AWS_REGION')
+  },
+  description: 'GitHub Actions OIDC integration and workflow schedule for MLS Today',
+  githubOwner: requireEnv('GITHUB_OWNER'),
+  githubRepo: requireEnv('GITHUB_REPO'),
+  githubBranch: requireEnv('GITHUB_BRANCH'),
+  githubTokenSecretName: requireEnv('GITHUB_DISPATCH_TOKEN_SECRET_NAME'),
+  githubTokenSecretKey: requireEnv('GITHUB_DISPATCH_TOKEN_SECRET_KEY'),
+  alertEmail: requireEnv('ALERT_EMAIL')
 });

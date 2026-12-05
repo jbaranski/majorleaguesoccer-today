@@ -11,6 +11,13 @@
 #   IS_TEST         "true"/"false" — adds [TEST] prefix and placeholder unsubscribe URL (default: "false")
 #   DATE_OVERRIDE   YYYY-MM-DD date for subject line (defaults to today)
 #   HTML_PATH       Path to rendered HTML (default: client/dist/client/browser/index.html)
+#   IDEMPOTENCY_FORCE_ID
+#                   Send again even though this recipient already got this date's email in the last 24 hours.
+#                   Any 1-64 chars of [A-Za-z0-9._-] (the workflows pass the GitHub run ID; locally use a timestamp).
+#
+# Idempotency: every email carries Idempotency-Key "mlstoday-<daily|test>-<date>-<sha256 of TO_EMAIL>", so Resend
+# sends each recipient at most one email per date within 24 hours, however many times this runs. With
+# IDEMPOTENCY_FORCE_ID, "-force-<id>" is appended. The key is at most 161 chars (Resend allows 256).
 
 set -euo pipefail
 IFS=$'\n\t'
@@ -18,6 +25,12 @@ IFS=$'\n\t'
 readonly IS_TEST="${IS_TEST:-false}"
 readonly DATE_OVERRIDE="${DATE_OVERRIDE:-}"
 readonly HTML_PATH="${HTML_PATH:-client/dist/client/browser/index.html}"
+readonly IDEMPOTENCY_FORCE_ID="${IDEMPOTENCY_FORCE_ID:-}"
+
+if [[ -n "${IDEMPOTENCY_FORCE_ID}" ]] && ! [[ "${IDEMPOTENCY_FORCE_ID}" =~ ^[A-Za-z0-9._-]{1,64}$ ]]; then
+  echo "Error: IDEMPOTENCY_FORCE_ID must be 1-64 characters of [A-Za-z0-9._-], got '${IDEMPOTENCY_FORCE_ID}'" >&2
+  exit 1
+fi
 
 if [[ -n "${DATE_OVERRIDE}" ]] && ! [[ "${DATE_OVERRIDE}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
   echo "Error: DATE_OVERRIDE must be YYYY-MM-DD, got '${DATE_OVERRIDE}'" >&2
@@ -72,8 +85,25 @@ else
   SUBJECT="Major League Soccer Today - ${SUBJECT_DATE}"
 fi
 
+# Build the idempotency key (see header). The recipient is hashed so the key has a fixed length.
+KEY_DATE="${DATE_OVERRIDE:-$(date +%F)}"
+if command -v sha256sum > /dev/null 2>&1; then
+  RECIPIENT_HASH=$(printf '%s' "${TO_EMAIL}" | sha256sum | cut -d ' ' -f 1)
+else
+  RECIPIENT_HASH=$(printf '%s' "${TO_EMAIL}" | shasum -a 256 | cut -d ' ' -f 1)
+fi
+if [[ "${IS_TEST}" == "true" ]]; then
+  KEY_KIND="test"
+else
+  KEY_KIND="daily"
+fi
+IDEMPOTENCY_KEY="mlstoday-${KEY_KIND}-${KEY_DATE}-${RECIPIENT_HASH}"
+if [[ -n "${IDEMPOTENCY_FORCE_ID}" ]]; then
+  IDEMPOTENCY_KEY="${IDEMPOTENCY_KEY}-force-${IDEMPOTENCY_FORCE_ID}"
+fi
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-export RESEND_API_KEY FROM_EMAIL TO_EMAIL SUBJECT BASE_HTML UNSUBSCRIBE_URL
+export RESEND_API_KEY FROM_EMAIL TO_EMAIL SUBJECT BASE_HTML UNSUBSCRIBE_URL IDEMPOTENCY_KEY
 
 bash "${SCRIPT_DIR}/send-resend-email.sh"
