@@ -10,7 +10,6 @@
   "scripts": {
     "build": "tsc",
     "watch": "tsc -w",
-    "test": "jest",
     "cdk": "cdk",
     "debug": "cdk synth",
     "deploy": "cdk deploy",
@@ -19,12 +18,9 @@
     "prettier:fix": "prettier --write ."
   },
   "devDependencies": {
-    "@types/jest": "^30.0.0",
     "@types/node": "^26.6.11",
     "aws-cdk": "^2.1149.0",
-    "jest": "^30.5.2",
     "prettier": "^3.10.1",
-    "ts-jest": "^29.4.15",
     "ts-node": "^10.9.2",
     "typescript": "^6.0.3"
   },
@@ -32,17 +28,5 @@
     "aws-cdk-lib": "^2.278.0",
     "constructs": "^10.8.1",
     "dotenv": "^18.0.10"
-  },
-  "jest": {
-    "testEnvironment": "node",
-    "roots": [
-      "<rootDir>/test"
-    ],
-    "testMatch": [
-      "**/*.test.ts"
-    ],
-    "transform": {
-      "^.+\\.tsx?$": "ts-jest"
-    }
   }
 }

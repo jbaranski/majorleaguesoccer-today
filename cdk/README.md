@@ -2,7 +2,6 @@
 
 ```
 npm run build
-npm test
 npm run prettier:fix
 npm run deploy
 npm run destroy
