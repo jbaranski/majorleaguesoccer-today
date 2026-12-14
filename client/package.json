@@ -45,7 +45,7 @@
     "@angular/compiler-cli": "^22.3.2",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/express": "^5.0.1",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@vitest/browser-playwright": "^5.1.2",
     "jsdom": "^31.0.1",
     "ng-packagr": "^22.3.0",
