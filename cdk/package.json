@@ -18,7 +18,7 @@
     "prettier:fix": "prettier --write ."
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "aws-cdk": "^2.1149.0",
     "prettier": "^3.10.2",
     "ts-node": "^10.9.2",
