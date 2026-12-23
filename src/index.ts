@@ -100,7 +100,10 @@ interface MatchesOutput {
 }
 
 // TODO: Input via Actions
-const SEASON = 'MLS-SEA-0001KA';
+const SEASON = 'MLS-SEA-0002KB'; // 2027 sprint season (Feb-May 2027)
+
+// The stats API returns a 404 with this code when no matches fall in the requested date range.
+const NO_MATCHES_ERROR_CODE = 'MLS-002-ERR';
 
 // TODO: Input via Actions
 const EXCLUDED_COMPETITION_IDS = new Set(['MLS-COM-000003', 'MLS-COM-000004', 'MLS-COM-00002R', 'MLS-COM-00002X']);
@@ -163,6 +166,15 @@ const getData = async (url: string): Promise<MLSMatchResponse> => {
       'User-Agent': 'JEFF-Bot'
     }
   });
+
+  if (response.status === 404) {
+    const body = (await response.json().catch(() => null)) as { readonly error_code?: string } | null;
+    if (body?.error_code === NO_MATCHES_ERROR_CODE) {
+      // An unknown season ID gets the same response, so leave a trace in the logs.
+      console.warn(`[WARN] No matches found for season ${SEASON} in the requested date range`);
+      return { schedule: [] };
+    }
+  }
 
   if (!response.ok) {
     throw new Error(`HTTP error! status: ${response.status}`);
