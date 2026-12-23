@@ -103,8 +103,8 @@ interface MatchesOutput {
 // To find season IDs: curl https://stats-api.mlssoccer.com/competitions/{competition_id}/seasons | jq .
 // Competitions don't all share a season ID, so check more than just the regular season (MLS-COM-000001).
 const SEASONS = [
-  'MLS-SEA-0002KB', // 2027 sprint season (regular season, Feb-May 2027)
-  'MLS-SEA-0001KB' // 2027 calendar year (Leagues Cup)
+  'MLS-SEA-0002KB', // 2027 sprint season
+  'MLS-SEA-0001KB' // 2027 Leagues Cup
 ] as const;
 
 // The stats API returns a 404 with this code when no matches fall in the requested date range.
@@ -159,25 +159,20 @@ const toETDateStr = (date: Date): string => {
   return date.toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 };
 
-const getUrl = (season: string, now: Date): string => {
-  const yesterday = new Date(now);
-  yesterday.setDate(yesterday.getDate() - 1);
-  const tomorrow = new Date(now);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-
+const getUrl = (season: string, from: string, to: string, perPage: number): string => {
   const baseUrl = `https://stats-api.mlssoccer.com/matches/seasons/${season}`;
   const params = new URLSearchParams({
-    'match_date[gte]': yesterday.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }),
-    'match_date[lte]': tomorrow.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }),
-    per_page: '1000',
+    'match_date[gte]': from,
+    'match_date[lte]': to,
+    per_page: String(perPage),
     sort: 'planned_kickoff_time:asc,home_team_name:asc'
   });
 
   return `${baseUrl}?${params.toString()}`;
 };
 
-const getData = async (season: string, now: Date): Promise<MLSMatchResponse> => {
-  const response = await fetch(getUrl(season, now), {
+const fetchSchedule = async (url: string): Promise<readonly MLSMatch[]> => {
+  const response = await fetch(url, {
     headers: {
       Accept: 'application/json',
       'User-Agent': 'JEFF-Bot'
@@ -186,18 +181,33 @@ const getData = async (season: string, now: Date): Promise<MLSMatchResponse> => 
 
   if (response.status === 404) {
     const body = (await response.json().catch(() => null)) as { readonly error_code?: string } | null;
-    if (body?.error_code === NO_MATCHES_ERROR_CODE) {
-      // An unknown season ID gets the same response, so leave a trace in the logs.
-      console.warn(`[WARN] No matches found for season ${season} in the requested date range`);
-      return { schedule: [] };
-    }
+    if (body?.error_code === NO_MATCHES_ERROR_CODE) return [];
   }
 
   if (!response.ok) {
     throw new Error(`HTTP error! status: ${response.status}`);
   }
 
-  return (await response.json()) as MLSMatchResponse;
+  return ((await response.json()) as MLSMatchResponse).schedule;
+};
+
+const getData = async (season: string, now: Date): Promise<readonly MLSMatch[]> => {
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+
+  const schedule = await fetchSchedule(getUrl(season, toETDateStr(yesterday), toETDateStr(tomorrow), 1000));
+  if (schedule.length > 0) return schedule;
+
+  // The API answers an unknown season ID the same way as a day with no matches, so check the season has any at all.
+  const anyMatch = await fetchSchedule(getUrl(season, '1996-01-01', '2100-01-01', 1));
+  if (anyMatch.length === 0) {
+    throw new Error(`Season ${season} has no matches on any date, check the IDs in SEASONS`);
+  }
+
+  console.log(`No matches for season ${season} from yesterday to tomorrow`);
+  return [];
 };
 
 const fetchMatchEvents = async (
@@ -362,8 +372,7 @@ const generateJSON = (todayMatches: readonly MLSMatch[], yesterdayResults: reado
 const main = async (): Promise<void> => {
   try {
     const now = getNow();
-    const responses = await Promise.all(SEASONS.map((season) => getData(season, now)));
-    const schedule = responses.flatMap((response) => response.schedule);
+    const schedule = (await Promise.all(SEASONS.map((season) => getData(season, now)))).flat();
 
     const todayStr = toETDateStr(now);
     const yesterdayStr = toETDateStr(new Date(now.getTime() - 24 * 60 * 60 * 1000));
