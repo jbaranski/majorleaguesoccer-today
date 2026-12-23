@@ -100,18 +100,12 @@ interface MatchesOutput {
 }
 
 // TODO: Input via Actions
-// To find season IDs: curl https://stats-api.mlssoccer.com/competitions/{competition_id}/seasons | jq .
-// Competitions don't all share a season ID, so check more than just the regular season (MLS-COM-000001).
+// Find IDs: https://stats-api.mlssoccer.com/competitions/{competition_id}/seasons
 const SEASONS = [
   'MLS-SEA-0002KB', // 2027 sprint season
   'MLS-SEA-0001KB' // 2027 Leagues Cup
-] as const;
+];
 
-// The stats API returns a 404 with this code when no matches fall in the requested date range.
-const NO_MATCHES_ERROR_CODE = 'MLS-002-ERR';
-
-// To find competition IDs: curl https://stats-api.mlssoccer.com/competitions | jq .
-// (paginated: pass next_page_token back as ?page_token=)
 // TODO: Input via Actions
 const EXCLUDED_COMPETITION_IDS = new Set([
   'MLS-COM-000003', // MLS NEXT Pro - Regular Season
@@ -133,11 +127,7 @@ const COMPETITION_PRIORITIES = new Map([
   ['MLS-COM-00002W', 9], // Copa America
   ['MLS-COM-00002Z', 10], // CONCACAF Nations League
   ['MLS-COM-00000K', 11], // CONCACAF Champions Cup
-  ['MLS-COM-00002S', 12], // Club Friendly Matches
-  ['MLS-COM-000034', 13], // MLS Preseason Friendlies
-  ['MLS-COM-000035', 14], // FIFA World Cup
-  ['MLS-COM-000030', 15], // CONCACAF Gold Cup
-  ['MLS-COM-000032', 16] // International Friendlies
+  ['MLS-COM-00002S', 12] // Club Friendly Matches
 ]);
 
 const getCompetitionPriority = (competitionId: string): number => {
@@ -159,55 +149,47 @@ const toETDateStr = (date: Date): string => {
   return date.toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 };
 
-const getUrl = (season: string, from: string, to: string, perPage: number): string => {
+const getUrl = (season: string, now: Date): string => {
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+
   const baseUrl = `https://stats-api.mlssoccer.com/matches/seasons/${season}`;
   const params = new URLSearchParams({
-    'match_date[gte]': from,
-    'match_date[lte]': to,
-    per_page: String(perPage),
+    'match_date[gte]': yesterday.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }),
+    'match_date[lte]': tomorrow.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }),
+    per_page: '1000',
     sort: 'planned_kickoff_time:asc,home_team_name:asc'
   });
 
   return `${baseUrl}?${params.toString()}`;
 };
 
-const fetchSchedule = async (url: string): Promise<readonly MLSMatch[]> => {
-  const response = await fetch(url, {
+// The API returns the same 404 for an unknown season ID as for a season with no matches in the date range.
+const seasonExists = async (season: string): Promise<boolean> => {
+  const response = await fetch(
+    `https://stats-api.mlssoccer.com/matches/seasons/${season}?match_date[gte]=1996-01-01&match_date[lte]=2100-01-01&per_page=1`,
+    { headers: { Accept: 'application/json', 'User-Agent': 'JEFF-Bot' } }
+  );
+  return response.ok;
+};
+
+const getData = async (season: string, now: Date): Promise<MLSMatchResponse> => {
+  const response = await fetch(getUrl(season, now), {
     headers: {
       Accept: 'application/json',
       'User-Agent': 'JEFF-Bot'
     }
   });
 
-  if (response.status === 404) {
-    const body = (await response.json().catch(() => null)) as { readonly error_code?: string } | null;
-    if (body?.error_code === NO_MATCHES_ERROR_CODE) return [];
-  }
+  if (response.status === 404 && (await seasonExists(season))) return { schedule: [] };
 
   if (!response.ok) {
-    throw new Error(`HTTP error! status: ${response.status}`);
+    throw new Error(`HTTP error! status: ${response.status}, season: ${season}`);
   }
 
-  return ((await response.json()) as MLSMatchResponse).schedule;
-};
-
-const getData = async (season: string, now: Date): Promise<readonly MLSMatch[]> => {
-  const yesterday = new Date(now);
-  yesterday.setDate(yesterday.getDate() - 1);
-  const tomorrow = new Date(now);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-
-  const schedule = await fetchSchedule(getUrl(season, toETDateStr(yesterday), toETDateStr(tomorrow), 1000));
-  if (schedule.length > 0) return schedule;
-
-  // The API answers an unknown season ID the same way as a day with no matches, so check the season has any at all.
-  const anyMatch = await fetchSchedule(getUrl(season, '1996-01-01', '2100-01-01', 1));
-  if (anyMatch.length === 0) {
-    throw new Error(`Season ${season} has no matches on any date, check the IDs in SEASONS`);
-  }
-
-  console.log(`No matches for season ${season} from yesterday to tomorrow`);
-  return [];
+  return (await response.json()) as MLSMatchResponse;
 };
 
 const fetchMatchEvents = async (
@@ -372,7 +354,8 @@ const generateJSON = (todayMatches: readonly MLSMatch[], yesterdayResults: reado
 const main = async (): Promise<void> => {
   try {
     const now = getNow();
-    const schedule = (await Promise.all(SEASONS.map((season) => getData(season, now)))).flat();
+    const data = await Promise.all(SEASONS.map((season) => getData(season, now)));
+    const schedule = data.flatMap((d) => d.schedule);
 
     const todayStr = toETDateStr(now);
     const yesterdayStr = toETDateStr(new Date(now.getTime() - 24 * 60 * 60 * 1000));
