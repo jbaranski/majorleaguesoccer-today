@@ -24,6 +24,10 @@ We support all major Major League Soccer competitions and tournaments:
 | Copa America                         | Tournament |
 | FIFA Club World Cup                  | Tournament |
 | CONCACAF Nations League              | Tournament |
+| MLS Preseason Friendlies             | League     |
+| FIFA World Cup                       | Tournament |
+| CONCACAF Gold Cup                    | Tournament |
+| International Friendlies             | League     |
 
 _Note: We exclude MLS NEXT Pro games and test matches to focus on top-level professional competitions. But if this is something you'd like to see us support please let us know._
 
