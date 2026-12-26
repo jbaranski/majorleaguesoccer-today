@@ -7,7 +7,7 @@ import { Component, ChangeDetectionStrategy } from '@angular/core';
   template: `
     <hr class="border-0 border-t border-gray-200 my-4" />
     <div class="text-center text-gray-500 text-base mt-4 mb-3">
-      Want fixtures added to your calendar? Check out
+      Want team specific fixtures added to your calendar? Check out
       <a
         href="https://mlscalendar.jeffsoftware.com/"
         target="_blank"
