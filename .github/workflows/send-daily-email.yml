@@ -61,7 +61,7 @@ jobs:
           SEND_FAILED=0
 
           while read -r item; do
-            email=$(echo "$item" | jq -r '.email.S')
+            email=$(echo "$item" | jq -r '.email_raw.S // .email.S')
             unsub_id=$(echo "$item" | jq -r '.unsubscribe.S')
 
             TO_EMAIL="$email" \
