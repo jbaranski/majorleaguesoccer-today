@@ -19,7 +19,7 @@ export class EmailCollector {
   messageType = signal<'success' | 'error' | 'info' | ''>('');
 
   async onSubmit() {
-    const emailValue = this.email().trim();
+    const emailValue = this.email().trim().toLowerCase();
 
     if (!emailValue) {
       this.showMessage('Please enter a valid email address.', 'error');
